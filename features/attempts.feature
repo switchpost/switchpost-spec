@@ -1,0 +1,92 @@
+@attempts
+Feature: Attempt Management
+  As an API consumer
+  I want to view execution attempts for task runs
+  So that I can debug and monitor individual execution attempts
+
+  Background:
+    Given a SwitchPost client with valid credentials
+    And a task exists with the following properties:
+      | name         | e2e-attempt-parent             |
+      | endpoint_url | https://httpbin.org/post        |
+    And the task has a retry policy:
+      | max_attempts     | 1    |
+      | initial_delay_ms | 100  |
+      | multiplier       | 1.0  |
+      | max_delay_ms     | 100  |
+
+  @smoke
+  Scenario: List attempts for a completed run
+    When I submit a run for the task
+    And I wait for the run to reach a terminal status
+
+    When I list attempts for the run
+    Then the response status should be 200
+    And the attempt list should have an "items" array
+    And the attempt list should have a "has_more" boolean
+    And the attempt list "items" should contain at least 1 attempt
+    And the first attempt should have an "att_" prefixed ID
+    And the first attempt run_id should match the run ID
+    And the first attempt attempt_number should be 1
+    And the first attempt should have a status
+    And the first attempt should have a scheduled_at timestamp
+    And the first attempt should have a created_at timestamp
+    And the first attempt should have a created_by value
+
+  Scenario: Get a specific attempt by ID
+    When I submit a run for the task
+    And I wait for the run to reach a terminal status
+    And I list attempts for the run
+
+    When I get the first attempt by its ID
+    Then the response status should be 200
+    And the attempt ID should match the first attempt
+    And the attempt run_id should match the run ID
+    And the attempt attempt_number should be 1
+
+  Scenario: Completed attempt has response details
+    When I submit a run for the task
+    And I wait for the run to reach a terminal status
+    And I list attempts for the run
+
+    When I get the first attempt by its ID
+    Then the response status should be 200
+    And the attempt should have a started_at timestamp
+    And the attempt should have a completed_at timestamp
+    And the attempt response_status_code should be a valid HTTP status code
+
+  Scenario: List attempts with cursor pagination
+    # Create a task that will fail and retry, generating multiple attempts
+    Given a task exists with the following properties:
+      | name         | e2e-attempt-pagination         |
+      | endpoint_url | https://httpbin.org/status/500  |
+    And the task has a retry policy:
+      | max_attempts     | 3    |
+      | initial_delay_ms | 100  |
+      | multiplier       | 1.0  |
+      | max_delay_ms     | 100  |
+
+    When I submit a run for the pagination task
+    And I wait for the run to reach a terminal status
+
+    When I list attempts for the run with limit 1
+    Then the response status should be 200
+    And the attempt list "items" should contain at most 1 attempt
+    And the attempt list "has_more" should be true
+    And the attempt list should have a "next_cursor" value
+
+    When I list attempts for the run using the next cursor
+    Then the response status should be 200
+    And the attempt list "items" should contain at least 1 attempt
+
+    # Cleanup
+    When I delete the pagination task
+
+  Scenario: Get attempt for non-existent run returns 404
+    When I get attempt "att_nonexistent999999" for run "run_nonexistent999999"
+    Then the response status should be 404
+
+  @cleanup
+  Scenario: Cleanup parent task
+    When I delete the parent task
+    Then the response status should be 204

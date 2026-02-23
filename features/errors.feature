@@ -1,0 +1,176 @@
+@errors
+Feature: Error Handling
+  As an API consumer
+  I want consistent error responses in RFC 7807 format
+  So that I can handle errors programmatically
+
+  Background:
+    Given a SwitchPost client with valid credentials
+
+  # --- 401 Unauthorized ---
+
+  Scenario: Request with no credentials returns 401
+    Given a SwitchPost client with no credentials
+    When I list tasks
+    Then the response status should be 401
+    And the error response should have a "status" of 401
+    And the error response should have a "title" string
+    And the error response should have a "detail" string
+
+  Scenario: Request with invalid API key returns 401
+    Given a SwitchPost client with API key "invalid-api-key-12345"
+    When I list tasks
+    Then the response status should be 401
+    And the error response should have a "status" of 401
+
+  # --- 404 Not Found ---
+
+  Scenario: Get non-existent task returns 404
+    When I get a task with ID "tsk_nonexistent999999"
+    Then the response status should be 404
+    And the error response should have a "status" of 404
+    And the error response should have a "title" string
+    And the error response should have a "detail" string
+
+  Scenario: Get non-existent run returns 404
+    When I get a run with ID "run_nonexistent999999"
+    Then the response status should be 404
+    And the error response should have a "status" of 404
+
+  Scenario: Get non-existent principal returns 404
+    When I get a principal with ID "prn_nonexistent999999"
+    Then the response status should be 404
+    And the error response should have a "status" of 404
+
+  Scenario: Delete non-existent task returns 404
+    When I delete a task with ID "tsk_nonexistent999999"
+    Then the response status should be 404
+    And the error response should have a "status" of 404
+
+  Scenario: Get trigger on non-existent task returns 404
+    When I get trigger "trg_nonexistent999999" on task "tsk_nonexistent999999"
+    Then the response status should be 404
+    And the error response should have a "status" of 404
+
+  Scenario: Get attempt on non-existent run returns 404
+    When I get attempt "att_nonexistent999999" for run "run_nonexistent999999"
+    Then the response status should be 404
+    And the error response should have a "status" of 404
+
+  # --- 400 / 422 Validation Errors ---
+
+  Scenario: Create task without required name field returns 422
+    When I create a task with the following properties:
+      | endpoint_url | https://httpbin.org/post |
+    Then the response status should be 422
+    And the error response should have a "status" of 422
+    And the error response should have a "title" string
+    And the error response should have an "errors" array
+    And the errors array should reference the "name" field
+
+  Scenario: Create task without required endpoint_url field returns 422
+    When I create a task with the following properties:
+      | name | e2e-error-missing-url |
+    Then the response status should be 422
+    And the error response should have a "status" of 422
+    And the error response should have an "errors" array
+    And the errors array should reference the "endpoint_url" field
+
+  Scenario: Create task with invalid name format returns 422
+    When I create a task with the following properties:
+      | name         | INVALID NAME WITH SPACES!!!    |
+      | endpoint_url | https://httpbin.org/post        |
+    Then the response status should be 422
+    And the error response should have a "status" of 422
+
+  Scenario: Create trigger without required type field returns 422
+    Given a task exists with the following properties:
+      | name         | e2e-error-trigger-task         |
+      | endpoint_url | https://httpbin.org/post        |
+
+    When I create a trigger on the task with the following properties:
+      | name | e2e-error-trigger |
+    Then the response status should be 422
+    And the error response should have an "errors" array
+    And the errors array should reference the "type" field
+
+    # Cleanup
+    When I delete the task
+
+  Scenario: Create CRON trigger without schedule returns 422
+    Given a task exists with the following properties:
+      | name         | e2e-error-cron-no-schedule     |
+      | endpoint_url | https://httpbin.org/post        |
+
+    When I create a trigger on the task with the following properties:
+      | name | e2e-error-cron |
+      | type | CRON           |
+    Then the response status should be 422
+
+    # Cleanup
+    When I delete the task
+
+  Scenario: Create principal without required type field returns 422
+    When I create a principal with the following properties:
+      | name | e2e-error-principal |
+    Then the response status should be 422
+    And the error response should have an "errors" array
+    And the errors array should reference the "type" field
+
+  Scenario: Create binding without required fields returns 422
+    Given a principal exists with the following properties:
+      | type | api_key                    |
+      | name | e2e-error-binding-prn      |
+
+    When I create a binding for the principal with the following properties:
+      | role | admin |
+    Then the response status should be 422
+    And the error response should have an "errors" array
+
+    # Cleanup
+    When I delete the principal
+
+  Scenario: Create webhook without required url field returns 422
+    Given a task exists with the following properties:
+      | name         | e2e-error-webhook-task         |
+      | endpoint_url | https://httpbin.org/post        |
+    And a run has been submitted for the task
+
+    When I create a webhook on the run with the following properties:
+      | secret | some-secret |
+    Then the response status should be 422
+    And the error response should have an "errors" array
+    And the errors array should reference the "url" field
+
+    # Cleanup
+    When I delete the task
+
+  # --- 409 Conflict ---
+
+  Scenario: Create task with duplicate name returns 409
+    When I create a task with the following properties:
+      | name         | e2e-error-duplicate            |
+      | endpoint_url | https://httpbin.org/post        |
+    Then the response status should be 201
+
+    When I create a task with the following properties:
+      | name         | e2e-error-duplicate            |
+      | endpoint_url | https://httpbin.org/post        |
+    Then the response status should be 409
+    And the error response should have a "status" of 409
+    And the error response should have a "title" string
+    And the error response should have a "detail" string
+
+    # Cleanup
+    When I delete the first created task
+
+  # --- Error response structure ---
+
+  Scenario: Error responses follow RFC 7807 structure
+    When I get a task with ID "tsk_nonexistent999999"
+    Then the response status should be 404
+    And the error response content type should be "application/problem+json"
+    And the error response should have a "status" integer
+    And the error response should have a "title" string
+    And the error response should have a "detail" string
+    And the error response should have a "type" URI string

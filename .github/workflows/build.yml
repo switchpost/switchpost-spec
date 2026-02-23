@@ -1,0 +1,47 @@
+name: Build
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  notify-sdks:
+    name: Notify SDKs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Generate app token
+        id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.GH_APP_ID }}
+          private-key: ${{ secrets.GH_PRIVATE_KEY }}
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          token: "${{ steps.app-token.outputs.token }}"
+
+      - name: Check if openapi.json changed
+        id: changed
+        run: |
+          git diff --name-only HEAD~1 HEAD | grep -q "^openapi.json$" \
+            && echo "changed=true" >> $GITHUB_OUTPUT \
+            || echo "changed=false" >> $GITHUB_OUTPUT
+
+      - name: Dispatch to SDK repos
+        if: steps.changed.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          for repo in switchpost-python switchpost-node switchpost-go switchpost-java; do
+            gh api "repos/switchpost/$repo/dispatches" \
+              -f event_type=openapi-updated \
+              -f "client_payload[ref]=$COMMIT_SHA"
+          done
+
+concurrency:
+  group: "${{ github.workflow }}-${{ github.ref }}"
+  cancel-in-progress: true
