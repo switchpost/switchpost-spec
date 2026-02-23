@@ -23,23 +23,31 @@ jobs:
           fetch-depth: 2
           token: "${{ steps.app-token.outputs.token }}"
 
-      - name: Check if openapi.json changed
+      - name: Check for changes
         id: changed
         run: |
-          git diff --name-only HEAD~1 HEAD | grep -q "^openapi.json$" \
-            && echo "changed=true" >> $GITHUB_OUTPUT \
-            || echo "changed=false" >> $GITHUB_OUTPUT
+          DIFF=$(git diff --name-only HEAD~1 HEAD)
+          echo "$DIFF" | grep -q "^openapi.json$" \
+            && echo "openapi=true" >> $GITHUB_OUTPUT \
+            || echo "openapi=false" >> $GITHUB_OUTPUT
+          echo "$DIFF" | grep -q "^features/" \
+            && echo "features=true" >> $GITHUB_OUTPUT \
+            || echo "features=false" >> $GITHUB_OUTPUT
 
       - name: Dispatch to SDK repos
-        if: steps.changed.outputs.changed == 'true'
+        if: steps.changed.outputs.openapi == 'true' || steps.changed.outputs.features == 'true'
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           COMMIT_SHA: ${{ github.sha }}
+          OPENAPI_CHANGED: ${{ steps.changed.outputs.openapi }}
+          FEATURES_CHANGED: ${{ steps.changed.outputs.features }}
         run: |
           for repo in switchpost-python switchpost-node switchpost-go switchpost-java; do
             gh api "repos/switchpost/$repo/dispatches" \
               -f event_type=openapi-updated \
-              -f "client_payload[ref]=$COMMIT_SHA"
+              -f "client_payload[ref]=$COMMIT_SHA" \
+              -f "client_payload[openapi_changed]=$OPENAPI_CHANGED" \
+              -f "client_payload[features_changed]=$FEATURES_CHANGED"
           done
 
 concurrency:

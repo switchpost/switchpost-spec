@@ -6,11 +6,11 @@ the [SwitchPost](https://github.com/switchpost/switchpost) API.
 ## Usage
 
 Download the latest spec from
-[Releases](https://github.com/switchpost/switchpost-openapi/releases), or reference it
+[Releases](https://github.com/switchpost/switchpost-spec/releases), or reference it
 directly:
 
 ```bash
-curl -LO https://github.com/switchpost/switchpost-openapi/releases/latest/download/openapi.json
+curl -LO https://github.com/switchpost/switchpost-spec/releases/latest/download/openapi.json
 ```
 
 ## How It Works
