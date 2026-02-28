@@ -1,3 +1,17 @@
+# Copyright 2026 SwitchPost Authors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 @bindings
 Feature: Policy Binding Management
   As an API consumer
@@ -7,16 +21,16 @@ Feature: Policy Binding Management
   Background:
     Given a SwitchPost client with valid credentials
     And a principal exists with the following properties:
-      | type | api_key                    |
-      | name | e2e-binding-principal      |
+      | type | api_key               |
+      | name | e2e-binding-principal |
 
   @smoke
   Scenario: Create, list, and delete a tenant-scoped binding
     # Create
     When I create a binding for the principal with the following properties:
-      | role          | admin    |
-      | resource_type | tenant   |
-      | resource_id   | *        |
+      | role          | admin  |
+      | resource_type | tenant |
+      | resource_id   | *      |
     Then the response status should be 201
     And the binding should have a "bnd_" prefixed ID
     And the binding role should be "admin"
@@ -43,13 +57,15 @@ Feature: Policy Binding Management
 
   Scenario: Create a task-scoped binding
     Given a task exists with the following properties:
-      | name         | e2e-binding-task               |
-      | endpoint_url | https://httpbin.org/post        |
+      | name | e2e-binding-task |
+    And the task has an executor:
+      | type   | http                                      |
+      | config | {"url": "https://httpbin.org/post"}       |
 
     When I create a binding for the principal with the following properties:
-      | role          | viewer       |
-      | resource_type | task         |
-      | resource_id   | <task_id>    |
+      | role          | viewer    |
+      | resource_type | task      |
+      | resource_id   | <task_id> |
     Then the response status should be 201
     And the binding role should be "viewer"
     And the binding resource_type should be "task"
@@ -61,13 +77,13 @@ Feature: Policy Binding Management
 
   Scenario: Create multiple bindings for one principal
     When I create a binding for the principal with the following properties:
-      | role          | admin    |
-      | resource_type | tenant   |
-      | resource_id   | *        |
+      | role          | admin  |
+      | resource_type | tenant |
+      | resource_id   | *      |
     And I create a binding for the principal with the following properties:
-      | role          | viewer   |
-      | resource_type | tenant   |
-      | resource_id   | *        |
+      | role          | viewer |
+      | resource_type | tenant |
+      | resource_id   | *      |
 
     When I list bindings for the principal
     Then the response status should be 200
@@ -82,8 +98,8 @@ Feature: Policy Binding Management
 
   Scenario: List bindings for a principal with no bindings returns empty list
     Given another principal exists with the following properties:
-      | type | api_key                        |
-      | name | e2e-binding-empty              |
+      | type | api_key          |
+      | name | e2e-binding-empty |
 
     When I list bindings for the new principal
     Then the response status should be 200
@@ -94,9 +110,9 @@ Feature: Policy Binding Management
 
   Scenario: Binding survives principal read (consistency check)
     When I create a binding for the principal with the following properties:
-      | role          | admin    |
-      | resource_type | tenant   |
-      | resource_id   | *        |
+      | role          | admin  |
+      | resource_type | tenant |
+      | resource_id   | *      |
     Then the response status should be 201
 
     When I get the principal by its ID

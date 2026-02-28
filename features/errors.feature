@@ -1,3 +1,17 @@
+# Copyright 2026 SwitchPost Authors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 @errors
 Feature: Error Handling
   As an API consumer
@@ -57,36 +71,48 @@ Feature: Error Handling
     Then the response status should be 404
     And the error response should have a "status" of 404
 
+  Scenario: Get non-existent archived run returns 404
+    When I get an archived run with ID "run_nonexistent999999"
+    Then the response status should be 404
+    And the error response should have a "status" of 404
+
   # --- 400 / 422 Validation Errors ---
 
   Scenario: Create task without required name field returns 422
     When I create a task with the following properties:
-      | endpoint_url | https://httpbin.org/post |
+      | timeout_ms | 5000 |
+    And the task has an executor:
+      | type   | http                                      |
+      | config | {"url": "https://httpbin.org/post"}       |
     Then the response status should be 422
     And the error response should have a "status" of 422
     And the error response should have a "title" string
     And the error response should have an "errors" array
     And the errors array should reference the "name" field
 
-  Scenario: Create task without required endpoint_url field returns 422
+  Scenario: Create task without required executor field returns 422
     When I create a task with the following properties:
-      | name | e2e-error-missing-url |
+      | name | e2e-error-missing-executor |
     Then the response status should be 422
     And the error response should have a "status" of 422
     And the error response should have an "errors" array
-    And the errors array should reference the "endpoint_url" field
+    And the errors array should reference the "executor" field
 
   Scenario: Create task with invalid name format returns 422
     When I create a task with the following properties:
-      | name         | INVALID NAME WITH SPACES!!!    |
-      | endpoint_url | https://httpbin.org/post        |
+      | name | INVALID NAME WITH SPACES!!! |
+    And the task has an executor:
+      | type   | http                                      |
+      | config | {"url": "https://httpbin.org/post"}       |
     Then the response status should be 422
     And the error response should have a "status" of 422
 
   Scenario: Create trigger without required type field returns 422
     Given a task exists with the following properties:
-      | name         | e2e-error-trigger-task         |
-      | endpoint_url | https://httpbin.org/post        |
+      | name | e2e-error-trigger-task |
+    And the task has an executor:
+      | type   | http                                      |
+      | config | {"url": "https://httpbin.org/post"}       |
 
     When I create a trigger on the task with the following properties:
       | name | e2e-error-trigger |
@@ -99,8 +125,10 @@ Feature: Error Handling
 
   Scenario: Create CRON trigger without schedule returns 422
     Given a task exists with the following properties:
-      | name         | e2e-error-cron-no-schedule     |
-      | endpoint_url | https://httpbin.org/post        |
+      | name | e2e-error-cron-no-schedule |
+    And the task has an executor:
+      | type   | http                                      |
+      | config | {"url": "https://httpbin.org/post"}       |
 
     When I create a trigger on the task with the following properties:
       | name | e2e-error-cron |
@@ -119,8 +147,8 @@ Feature: Error Handling
 
   Scenario: Create binding without required fields returns 422
     Given a principal exists with the following properties:
-      | type | api_key                    |
-      | name | e2e-error-binding-prn      |
+      | type | api_key               |
+      | name | e2e-error-binding-prn |
 
     When I create a binding for the principal with the following properties:
       | role | admin |
@@ -132,8 +160,10 @@ Feature: Error Handling
 
   Scenario: Create webhook without required url field returns 422
     Given a task exists with the following properties:
-      | name         | e2e-error-webhook-task         |
-      | endpoint_url | https://httpbin.org/post        |
+      | name | e2e-error-webhook-task |
+    And the task has an executor:
+      | type   | http                                      |
+      | config | {"url": "https://httpbin.org/post"}       |
     And a run has been submitted for the task
 
     When I create a webhook on the run with the following properties:
@@ -145,17 +175,36 @@ Feature: Error Handling
     # Cleanup
     When I delete the task
 
+  Scenario: Create HEARTBEAT trigger without interval or schedule returns 422
+    Given a task exists with the following properties:
+      | name | e2e-error-heartbeat-task |
+    And the task has an executor:
+      | type   | http                                      |
+      | config | {"url": "https://httpbin.org/post"}       |
+
+    When I create a trigger on the task with the following properties:
+      | name | e2e-error-heartbeat |
+      | type | HEARTBEAT           |
+    Then the response status should be 422
+
+    # Cleanup
+    When I delete the task
+
   # --- 409 Conflict ---
 
   Scenario: Create task with duplicate name returns 409
     When I create a task with the following properties:
-      | name         | e2e-error-duplicate            |
-      | endpoint_url | https://httpbin.org/post        |
+      | name | e2e-error-duplicate |
+    And the task has an executor:
+      | type   | http                                      |
+      | config | {"url": "https://httpbin.org/post"}       |
     Then the response status should be 201
 
     When I create a task with the following properties:
-      | name         | e2e-error-duplicate            |
-      | endpoint_url | https://httpbin.org/post        |
+      | name | e2e-error-duplicate |
+    And the task has an executor:
+      | type   | http                                      |
+      | config | {"url": "https://httpbin.org/post"}       |
     Then the response status should be 409
     And the error response should have a "status" of 409
     And the error response should have a "title" string

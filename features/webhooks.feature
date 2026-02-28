@@ -1,3 +1,17 @@
+# Copyright 2026 SwitchPost Authors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 @webhooks
 Feature: Webhook Management
   As an API consumer
@@ -7,8 +21,10 @@ Feature: Webhook Management
   Background:
     Given a SwitchPost client with valid credentials
     And a task exists with the following properties:
-      | name         | e2e-webhook-parent             |
-      | endpoint_url | https://httpbin.org/post        |
+      | name | e2e-webhook-parent |
+    And the task has an executor:
+      | type   | http                                      |
+      | config | {"url": "https://httpbin.org/post"}       |
     And a run has been submitted for the task
 
   @smoke
@@ -40,8 +56,8 @@ Feature: Webhook Management
 
   Scenario: Create a webhook with HMAC secret
     When I create a webhook on the run with the following properties:
-      | url    | https://httpbin.org/post    |
-      | secret | my-signing-secret-12345     |
+      | url    | https://httpbin.org/post |
+      | secret | my-signing-secret-12345 |
     Then the response status should be 201
     And the webhook should have a "wh_" prefixed ID
     And the webhook url should be "https://httpbin.org/post"

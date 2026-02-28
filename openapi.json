@@ -139,8 +139,26 @@
             "readOnly": true,
             "type": "string"
           },
-          "endpoint_url": {
-            "description": "HTTPS endpoint URL to call, max 2048 chars.",
+          "concurrency_overflow_policy": {
+            "description": "When concurrency limit is reached: queue (default) or reject.",
+            "type": "string"
+          },
+          "default_delay_seconds": {
+            "description": "Default delay in seconds (0-86400). Default: 0.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "executor": {
+            "$ref": "#/components/schemas/TaskExecutor",
+            "description": "Execution backend configuration (type + config)."
+          },
+          "idempotency_cooldown_seconds": {
+            "description": "Idempotency cooldown window in seconds (0-86400). 0 means until terminal.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "idempotency_policy": {
+            "description": "Idempotency conflict handling: queue or reject. Nil disables.",
             "type": "string"
           },
           "max_concurrency": {
@@ -151,17 +169,6 @@
           "name": {
             "description": "Task slug, unique per tenant. [a-z0-9\\-_], max 100 chars.",
             "type": "string"
-          },
-          "permanent_failure_codes": {
-            "description": "HTTP status codes that should not be retried (0-20 elements).",
-            "items": {
-              "format": "int64",
-              "type": "integer"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
           },
           "rate_limit": {
             "$ref": "#/components/schemas/RateLimit",
@@ -180,17 +187,6 @@
             "description": "Whether to persist response bodies. Default: true.",
             "type": "boolean"
           },
-          "success_codes": {
-            "description": "HTTP status codes indicating success (1-20 elements).",
-            "items": {
-              "format": "int64",
-              "type": "integer"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          },
           "timeout_ms": {
             "description": "Per-attempt timeout in ms (1-30000000). Default: 30000.",
             "format": "int64",
@@ -199,7 +195,7 @@
         },
         "required": [
           "name",
-          "endpoint_url"
+          "executor"
         ],
         "type": "object"
       },
@@ -271,16 +267,58 @@
             "readOnly": true,
             "type": "string"
           },
+          "checkin_margin_ms": {
+            "description": "Grace period in ms after expected check-in time.",
+            "format": "int64",
+            "type": "integer"
+          },
           "default_payload": {
             "description": "Optional default JSON payload."
+          },
+          "delay_seconds": {
+            "description": "Delay override in seconds (0-86400).",
+            "format": "int64",
+            "type": "integer"
           },
           "enabled": {
             "description": "Whether the trigger is active. Default: true.",
             "type": "boolean"
           },
+          "failure_threshold": {
+            "description": "Missed check-ins before triggering failure run.",
+            "format": "int64",
+            "type": "integer"
+          },
           "forward_result": {
             "description": "Forward source result as payload for EVENT type.",
             "type": "boolean"
+          },
+          "heartbeat_interval_ms": {
+            "description": "Fixed interval in milliseconds for heartbeat monitoring (required for HEARTBEAT type, unless heartbeat_schedule is set).",
+            "format": "int64",
+            "type": "integer"
+          },
+          "heartbeat_schedule": {
+            "description": "Cron expression for heartbeat monitoring (required for HEARTBEAT type, unless heartbeat_interval_ms is set).",
+            "type": "string"
+          },
+          "heartbeat_timezone": {
+            "description": "IANA timezone for heartbeat schedule.",
+            "type": "string"
+          },
+          "heartbeat_window_ms": {
+            "description": "Evaluation window in ms for heartbeat status.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "idempotency_key_expr": {
+            "description": "RFC 9535 JSONPath expression for idempotency key extraction.",
+            "type": "string"
+          },
+          "max_runtime_ms": {
+            "description": "Maximum expected runtime in ms for monitored service.",
+            "format": "int64",
+            "type": "integer"
           },
           "name": {
             "description": "Human-readable trigger label.",
@@ -289,6 +327,11 @@
           "on_status": {
             "description": "Terminal status filter for EVENT type.",
             "type": "string"
+          },
+          "recovery_threshold": {
+            "description": "Successful check-ins before transitioning back to healthy.",
+            "format": "int64",
+            "type": "integer"
           },
           "schedule": {
             "description": "Cron expression (required for CRON type).",
@@ -430,6 +473,43 @@
         ],
         "type": "object"
       },
+      "CursorListResponseTrigger": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/CursorListResponseTrigger.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Trigger"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "next_cursor": {
+            "type": "string"
+          },
+          "prev_cursor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "has_more"
+        ],
+        "type": "object"
+      },
       "ErrorDetail": {
         "additionalProperties": false,
         "properties": {
@@ -526,33 +606,6 @@
           "items": {
             "items": {
               "$ref": "#/components/schemas/PolicyBinding"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "items"
-        ],
-        "type": "object"
-      },
-      "ListTriggersOutputBody": {
-        "additionalProperties": false,
-        "properties": {
-          "$schema": {
-            "description": "A URL to the JSON Schema for this object.",
-            "examples": [
-              "https://example.com/schemas/ListTriggersOutputBody.json"
-            ],
-            "format": "uri",
-            "readOnly": true,
-            "type": "string"
-          },
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/Trigger"
             },
             "type": [
               "array",
@@ -815,6 +868,27 @@
         ],
         "type": "object"
       },
+      "RotateApiKeyOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/RotateApiKeyOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "api_key": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "api_key"
+        ],
+        "type": "object"
+      },
       "SubmitRunInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -826,6 +900,11 @@
             "format": "uri",
             "readOnly": true,
             "type": "string"
+          },
+          "delay_seconds": {
+            "description": "Delay override in seconds (0-86400).",
+            "format": "int64",
+            "type": "integer"
           },
           "payload": {
             "description": "JSON payload for the run. Max 1MB."
@@ -893,28 +972,36 @@
           "audit": {
             "$ref": "#/components/schemas/AuditInfo"
           },
-          "endpoint_url": {
+          "concurrency_overflow_policy": {
             "type": "string"
           },
+          "default_delay_seconds": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "executor": {
+            "$ref": "#/components/schemas/TaskExecutor"
+          },
           "id": {
+            "type": "string"
+          },
+          "idempotency_cooldown_seconds": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "idempotency_policy": {
             "type": "string"
           },
           "max_concurrency": {
             "format": "int64",
             "type": "integer"
           },
+          "max_requeue_count": {
+            "format": "int64",
+            "type": "integer"
+          },
           "name": {
             "type": "string"
-          },
-          "permanent_failure_codes": {
-            "items": {
-              "format": "int64",
-              "type": "integer"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
           },
           "rate_limit": {
             "$ref": "#/components/schemas/RateLimit"
@@ -929,16 +1016,6 @@
           "store_response": {
             "type": "boolean"
           },
-          "success_codes": {
-            "items": {
-              "format": "int64",
-              "type": "integer"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          },
           "timeout_ms": {
             "format": "int64",
             "type": "integer"
@@ -947,13 +1024,27 @@
         "required": [
           "id",
           "name",
-          "endpoint_url",
+          "executor",
           "timeout_ms",
           "retry_policy",
-          "success_codes",
-          "permanent_failure_codes",
           "store_response",
+          "default_delay_seconds",
+          "idempotency_cooldown_seconds",
           "audit"
+        ],
+        "type": "object"
+      },
+      "TaskExecutor": {
+        "additionalProperties": false,
+        "properties": {
+          "config": {},
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "config"
         ],
         "type": "object"
       },
@@ -1035,13 +1126,19 @@
             "format": "date-time",
             "type": "string"
           },
+          "concurrency_overflow_policy": {
+            "type": "string"
+          },
           "created": {
             "$ref": "#/components/schemas/CreatedInfo"
           },
-          "endpoint_url": {
-            "type": "string"
+          "executor": {
+            "$ref": "#/components/schemas/TaskExecutor"
           },
           "id": {
+            "type": "string"
+          },
+          "idempotency_key": {
             "type": "string"
           },
           "max_attempts": {
@@ -1052,6 +1149,13 @@
             "format": "int64",
             "type": "integer"
           },
+          "max_requeue_count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "needs_terminal_event": {
+            "type": "boolean"
+          },
           "payload": {},
           "priority": {
             "format": "int64",
@@ -1060,6 +1164,10 @@
           "rate_limit_max_per_second": {
             "format": "int64",
             "type": "integer"
+          },
+          "scheduled_at": {
+            "format": "date-time",
+            "type": "string"
           },
           "started_at": {
             "format": "date-time",
@@ -1081,8 +1189,9 @@
           "trigger_id",
           "status",
           "max_attempts",
-          "endpoint_url",
+          "executor",
           "priority",
+          "scheduled_at",
           "created"
         ],
         "type": "object"
@@ -1117,15 +1226,14 @@
           "error_message": {
             "type": "string"
           },
+          "executor_result": {},
+          "executor_status_code": {
+            "type": "string"
+          },
           "id": {
             "type": "string"
           },
           "request_headers": {},
-          "response_headers": {},
-          "response_status_code": {
-            "format": "int64",
-            "type": "integer"
-          },
           "run_id": {
             "type": "string"
           },
@@ -1138,6 +1246,12 @@
             "type": "string"
           },
           "status": {
+            "type": "string"
+          },
+          "task_id": {
+            "type": "string"
+          },
+          "tenant_id": {
             "type": "string"
           }
         },
@@ -1219,6 +1333,10 @@
           "oauth_auto_provisioning": {
             "type": "boolean"
           },
+          "version": {
+            "format": "int64",
+            "type": "integer"
+          },
           "webhook_allowed_domains": {
             "items": {
               "type": "string"
@@ -1230,6 +1348,7 @@
           }
         },
         "required": [
+          "version",
           "default_max_attempts",
           "default_initial_delay_ms",
           "webhook_allowed_domains",
@@ -1256,19 +1375,61 @@
           "audit": {
             "$ref": "#/components/schemas/AuditInfo"
           },
+          "checkin_margin_ms": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "checkin_tokens": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "default_payload": {},
+          "delay_seconds": {
+            "format": "int64",
+            "type": "integer"
+          },
           "enabled": {
             "type": "boolean"
+          },
+          "failure_threshold": {
+            "format": "int64",
+            "type": "integer"
           },
           "forward_result": {
             "type": "boolean"
           },
+          "heartbeat_interval_ms": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "heartbeat_schedule": {
+            "type": "string"
+          },
+          "heartbeat_timezone": {
+            "type": "string"
+          },
+          "heartbeat_window_ms": {
+            "format": "int64",
+            "type": "integer"
+          },
           "id": {
+            "type": "string"
+          },
+          "idempotency_key_expr": {
             "type": "string"
           },
           "last_fired_at": {
             "format": "date-time",
             "type": "string"
+          },
+          "max_runtime_ms": {
+            "format": "int64",
+            "type": "integer"
           },
           "name": {
             "type": "string"
@@ -1286,6 +1447,10 @@
           "queue_adapter_config": {},
           "queue_adapter_type": {
             "type": "string"
+          },
+          "recovery_threshold": {
+            "format": "int64",
+            "type": "integer"
           },
           "schedule": {
             "type": "string"
@@ -1325,22 +1490,31 @@
             "readOnly": true,
             "type": "string"
           },
-          "endpoint_url": {
-            "description": "Updated HTTPS endpoint URL.",
+          "concurrency_overflow_policy": {
+            "description": "Updated overflow policy.",
+            "type": "string"
+          },
+          "default_delay_seconds": {
+            "description": "Updated default delay.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "executor": {
+            "description": "Updated execution backend configuration."
+          },
+          "idempotency_cooldown_seconds": {
+            "description": "Updated idempotency cooldown.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "idempotency_policy": {
+            "description": "Updated idempotency policy.",
             "type": "string"
           },
           "max_concurrency": {
             "description": "Updated concurrency limit.",
             "format": "int64",
             "type": "integer"
-          },
-          "permanent_failure_codes": {
-            "description": "Updated permanent failure codes.",
-            "items": {
-              "format": "int64",
-              "type": "integer"
-            },
-            "type": "array"
           },
           "rate_limit": {
             "$ref": "#/components/schemas/RateLimit",
@@ -1358,14 +1532,6 @@
           "store_response": {
             "description": "Updated response storage flag.",
             "type": "boolean"
-          },
-          "success_codes": {
-            "description": "Updated success status codes.",
-            "items": {
-              "format": "int64",
-              "type": "integer"
-            },
-            "type": "array"
           },
           "timeout_ms": {
             "description": "Updated per-attempt timeout in ms.",
@@ -1390,6 +1556,11 @@
           "default_payload": {
             "description": "Updated default payload."
           },
+          "delay_seconds": {
+            "description": "Updated delay override.",
+            "format": "int64",
+            "type": "integer"
+          },
           "enabled": {
             "description": "Updated active flag.",
             "type": "boolean"
@@ -1397,6 +1568,10 @@
           "forward_result": {
             "description": "Updated result forwarding flag.",
             "type": "boolean"
+          },
+          "idempotency_key_expr": {
+            "description": "Updated idempotency key expression.",
+            "type": "string"
           },
           "name": {
             "description": "Updated trigger label.",
@@ -1901,6 +2076,49 @@
         ]
       }
     },
+    "/principals/{principalId}/rotate-key": {
+      "post": {
+        "operationId": "rotate-api-key",
+        "parameters": [
+          {
+            "description": "Principal ID.",
+            "in": "path",
+            "name": "principalId",
+            "required": true,
+            "schema": {
+              "description": "Principal ID.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RotateApiKeyOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Rotate the API key for a principal",
+        "tags": [
+          "Principals"
+        ]
+      }
+    },
     "/runs/{runId}": {
       "get": {
         "operationId": "get-run",
@@ -2090,7 +2308,7 @@
           }
         ],
         "responses": {
-          "200": {
+          "202": {
             "content": {
               "application/json": {
                 "schema": {
@@ -2098,7 +2316,7 @@
                 }
               }
             },
-            "description": "OK"
+            "description": "Accepted"
           },
           "default": {
             "content": {
@@ -2791,6 +3009,40 @@
               "description": "Parent task ID.",
               "type": "string"
             }
+          },
+          {
+            "description": "Maximum number of items to return.",
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 50,
+              "description": "Maximum number of items to return.",
+              "format": "int64",
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Opaque cursor for the next page.",
+            "explode": false,
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "description": "Opaque cursor for the next page.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Opaque cursor for the previous page.",
+            "explode": false,
+            "in": "query",
+            "name": "before",
+            "schema": {
+              "description": "Opaque cursor for the previous page.",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -2798,7 +3050,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ListTriggersOutputBody"
+                  "$ref": "#/components/schemas/CursorListResponseTrigger"
                 }
               }
             },
