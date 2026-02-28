@@ -31,13 +31,13 @@ Feature: Trigger Management
     # Create
     When I create a trigger on the task with the following properties:
       | name     | e2e-cron-trigger    |
-      | type     | CRON                |
+      | type     | cron                |
       | schedule | 0 */6 * * *         |
       | timezone | America/New_York    |
     Then the response status should be 201
     And the trigger should have a "trg_" prefixed ID
     And the trigger name should be "e2e-cron-trigger"
-    And the trigger type should be "CRON"
+    And the trigger type should be "cron"
     And the trigger schedule should be "0 */6 * * *"
     And the trigger timezone should be "America/New_York"
     And the trigger enabled should be true
@@ -68,9 +68,9 @@ Feature: Trigger Management
   Scenario: Create an HTTP trigger
     When I create a trigger on the task with the following properties:
       | name | e2e-http-trigger |
-      | type | HTTP             |
+      | type | http             |
     Then the response status should be 201
-    And the trigger type should be "HTTP"
+    And the trigger type should be "http"
     And the trigger enabled should be true
 
     # Cleanup
@@ -86,14 +86,14 @@ Feature: Trigger Management
 
     When I create a trigger on the first task with the following properties:
       | name           | e2e-event-trigger  |
-      | type           | EVENT              |
+      | type           | event              |
       | source_task_id | <source_task_id>   |
-      | on_status      | COMPLETED          |
+      | on_status      | completed          |
       | forward_result | true               |
     Then the response status should be 201
-    And the trigger type should be "EVENT"
+    And the trigger type should be "event"
     And the trigger source_task_id should match the source task ID
-    And the trigger on_status should be "COMPLETED"
+    And the trigger on_status should be "completed"
     And the trigger forward_result should be true
 
     # Cleanup
@@ -103,7 +103,7 @@ Feature: Trigger Management
   Scenario: Create a CRON trigger with default payload
     When I create a trigger on the task with the following properties:
       | name            | e2e-cron-with-payload         |
-      | type            | CRON                          |
+      | type            | cron                          |
       | schedule        | 0 12 * * 1                    |
       | default_payload | {"report_type": "weekly"}     |
     Then the response status should be 201
@@ -116,7 +116,7 @@ Feature: Trigger Management
   Scenario: Create a disabled trigger
     When I create a trigger on the task with the following properties:
       | name     | e2e-disabled-trigger |
-      | type     | CRON                 |
+      | type     | cron                 |
       | schedule | 0 0 * * *            |
       | enabled  | false                |
     Then the response status should be 201
@@ -129,7 +129,7 @@ Feature: Trigger Management
   Scenario: Update trigger enabled state
     When I create a trigger on the task with the following properties:
       | name     | e2e-toggle-trigger |
-      | type     | CRON               |
+      | type     | cron               |
       | schedule | 0 0 * * *          |
     Then the response status should be 201
     And the trigger enabled should be true
@@ -151,7 +151,7 @@ Feature: Trigger Management
   Scenario: Create a CRON trigger with delay override
     When I create a trigger on the task with the following properties:
       | name          | e2e-cron-with-delay |
-      | type          | CRON                |
+      | type          | cron                |
       | schedule      | 0 0 * * *           |
       | delay_seconds | 30                  |
     Then the response status should be 201
@@ -164,7 +164,7 @@ Feature: Trigger Management
   Scenario: Create a trigger with idempotency key expression
     When I create a trigger on the task with the following properties:
       | name                 | e2e-trigger-idemp-key |
-      | type                 | HTTP                  |
+      | type                 | http                  |
       | idempotency_key_expr | $.order_id            |
     Then the response status should be 201
     And the trigger idempotency_key_expr should be "$.order_id"
@@ -176,12 +176,12 @@ Feature: Trigger Management
   Scenario: Create a HEARTBEAT trigger with interval
     When I create a trigger on the task with the following properties:
       | name                  | e2e-heartbeat-trigger |
-      | type                  | HEARTBEAT             |
+      | type                  | heartbeat             |
       | heartbeat_interval_ms | 60000                 |
       | failure_threshold     | 3                     |
       | recovery_threshold    | 2                     |
     Then the response status should be 201
-    And the trigger type should be "HEARTBEAT"
+    And the trigger type should be "heartbeat"
     And the trigger heartbeat_interval_ms should be 60000
     And the trigger failure_threshold should be 3
     And the trigger recovery_threshold should be 2
@@ -194,7 +194,7 @@ Feature: Trigger Management
   Scenario: Create a HEARTBEAT trigger with cron schedule
     When I create a trigger on the task with the following properties:
       | name               | e2e-heartbeat-cron-trigger |
-      | type               | HEARTBEAT                  |
+      | type               | heartbeat                  |
       | heartbeat_schedule | */5 * * * *                |
       | heartbeat_timezone | UTC                        |
       | checkin_margin_ms  | 30000                      |
@@ -202,7 +202,7 @@ Feature: Trigger Management
       | failure_threshold  | 2                          |
       | recovery_threshold | 1                          |
     Then the response status should be 201
-    And the trigger type should be "HEARTBEAT"
+    And the trigger type should be "heartbeat"
     And the trigger heartbeat_schedule should be "*/5 * * * *"
     And the trigger heartbeat_timezone should be "UTC"
     And the trigger checkin_margin_ms should be 30000
@@ -215,14 +215,14 @@ Feature: Trigger Management
   Scenario: List triggers for a task with cursor pagination
     When I create a trigger on the task with the following properties:
       | name     | e2e-list-trigger-a |
-      | type     | CRON               |
+      | type     | cron               |
       | schedule | 0 0 * * *          |
     And I create a trigger on the task with the following properties:
       | name | e2e-list-trigger-b |
-      | type | HTTP               |
+      | type | http               |
     And I create a trigger on the task with the following properties:
       | name     | e2e-list-trigger-c |
-      | type     | CRON               |
+      | type     | cron               |
       | schedule | 0 12 * * *         |
 
     When I list triggers for the task with limit 2
@@ -254,6 +254,41 @@ Feature: Trigger Management
 
     # Cleanup
     When I delete the newly created task
+
+  Scenario: Create a QUEUE trigger
+    When I create a trigger on the task with the following properties:
+      | name | e2e-queue-trigger |
+      | type | queue             |
+    Then the response status should be 201
+    And the trigger type should be "queue"
+    And the trigger enabled should be true
+
+    # Cleanup
+    When I delete the trigger
+    Then the response status should be 204
+
+  Scenario: Update trigger default_payload and delay_seconds via PATCH
+    When I create a trigger on the task with the following properties:
+      | name     | e2e-patch-trigger |
+      | type     | cron              |
+      | schedule | 0 0 * * *         |
+    Then the response status should be 201
+
+    When I update the trigger with the following properties:
+      | default_payload | {"env": "production"} |
+      | delay_seconds   | 60                    |
+    Then the response status should be 200
+    And the trigger default_payload should contain "env"
+    And the trigger delay_seconds should be 60
+
+    When I update the trigger clearing the following fields:
+      | delay_seconds | null |
+    Then the response status should be 200
+    And the trigger delay_seconds should be null
+
+    # Cleanup
+    When I delete the trigger
+    Then the response status should be 204
 
   @cleanup
   Scenario: Cleanup parent task

@@ -30,7 +30,7 @@ Feature: Heartbeat Monitoring
   Scenario: Authenticated check-in and heartbeat state
     Given a heartbeat trigger exists on the task with the following properties:
       | name                  | e2e-heartbeat-checkin |
-      | type                  | HEARTBEAT             |
+      | type                  | heartbeat             |
       | heartbeat_interval_ms | 60000                 |
       | failure_threshold     | 3                     |
       | recovery_threshold    | 1                     |
@@ -51,6 +51,7 @@ Feature: Heartbeat Monitoring
     And the heartbeat state consecutive_successes should be at least 1
     And the heartbeat state should have a version integer
     And the heartbeat state should have an updated_at timestamp
+    And the heartbeat state next_expected_by should be a timestamp
 
     # Cleanup
     When I delete the trigger
@@ -58,7 +59,7 @@ Feature: Heartbeat Monitoring
   Scenario: Check-in with in_progress status
     Given a heartbeat trigger exists on the task with the following properties:
       | name                  | e2e-heartbeat-in-progress |
-      | type                  | HEARTBEAT                 |
+      | type                  | heartbeat                 |
       | heartbeat_interval_ms | 60000                     |
       | failure_threshold     | 3                         |
       | recovery_threshold    | 1                         |
@@ -73,6 +74,7 @@ Feature: Heartbeat Monitoring
     Then the response status should be 200
     And the heartbeat state last_checkin_status should be "in_progress"
     And the heartbeat state in_progress_since should be present
+    And the heartbeat state last_checkin_payload should contain "step"
 
     # Cleanup
     When I delete the trigger
@@ -80,7 +82,7 @@ Feature: Heartbeat Monitoring
   Scenario: Check-in with error status
     Given a heartbeat trigger exists on the task with the following properties:
       | name                  | e2e-heartbeat-error |
-      | type                  | HEARTBEAT           |
+      | type                  | heartbeat           |
       | heartbeat_interval_ms | 60000               |
       | failure_threshold     | 3                   |
       | recovery_threshold    | 1                   |
@@ -102,7 +104,7 @@ Feature: Heartbeat Monitoring
   Scenario: Token-based check-in (unauthenticated)
     Given a heartbeat trigger exists on the task with the following properties:
       | name                  | e2e-heartbeat-token |
-      | type                  | HEARTBEAT           |
+      | type                  | heartbeat           |
       | heartbeat_interval_ms | 60000               |
       | failure_threshold     | 3                   |
       | recovery_threshold    | 1                   |
@@ -121,10 +123,35 @@ Feature: Heartbeat Monitoring
     # Cleanup
     When I delete the trigger
 
+  Scenario: Token-based check-in with in_progress and error statuses
+    Given a heartbeat trigger exists on the task with the following properties:
+      | name                  | e2e-heartbeat-token-statuses |
+      | type                  | heartbeat                    |
+      | heartbeat_interval_ms | 60000                        |
+      | failure_threshold     | 3                            |
+      | recovery_threshold    | 1                            |
+    And the trigger has check-in tokens
+
+    When I check in using the token with:
+      | status  | in_progress      |
+      | payload | {"job": "start"} |
+    Then the response status should be 200
+
+    When I check in using the token with:
+      | status | error |
+    Then the response status should be 200
+
+    When I get the heartbeat state for the trigger
+    Then the response status should be 200
+    And the heartbeat state last_checkin_status should be "error"
+
+    # Cleanup
+    When I delete the trigger
+
   Scenario: Rotate check-in token
     Given a heartbeat trigger exists on the task with the following properties:
       | name                  | e2e-heartbeat-rotate |
-      | type                  | HEARTBEAT            |
+      | type                  | heartbeat            |
       | heartbeat_interval_ms | 60000                |
       | failure_threshold     | 3                    |
       | recovery_threshold    | 1                    |
@@ -158,7 +185,7 @@ Feature: Heartbeat Monitoring
   Scenario: Heartbeat state for new trigger has default values
     Given a heartbeat trigger exists on the task with the following properties:
       | name                  | e2e-heartbeat-defaults |
-      | type                  | HEARTBEAT              |
+      | type                  | heartbeat              |
       | heartbeat_interval_ms | 60000                  |
       | failure_threshold     | 3                      |
       | recovery_threshold    | 1                      |

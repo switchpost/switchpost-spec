@@ -100,6 +100,31 @@ Feature: Attempt Management
     # Cleanup
     When I delete the pagination task
 
+  Scenario: Failed attempt has error details
+    Given a task exists with the following properties:
+      | name | e2e-attempt-error-details |
+    And the task has an executor:
+      | type   | http                                           |
+      | config | {"url": "https://httpbin.org/status/500"}      |
+    And the task has a retry policy:
+      | max_attempts     | 1   |
+      | initial_delay_ms | 100 |
+      | multiplier       | 1.0 |
+      | max_delay_ms     | 100 |
+
+    When I submit a run for the error details task
+    And I wait for the run to reach a terminal status
+    And I list attempts for the run
+
+    When I get the first attempt by its ID
+    Then the response status should be 200
+    And the attempt status should be "failed"
+    And the attempt executor_status_code should be present
+    And the attempt executor_result should be present
+
+    # Cleanup
+    When I delete the error details task
+
   Scenario: Get attempt for non-existent run returns 404
     When I get attempt "att_nonexistent999999" for run "run_nonexistent999999"
     Then the response status should be 404

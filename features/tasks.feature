@@ -202,7 +202,7 @@ Feature: Task Management
       | hello | world |
     Then the response status should be 202
     And the run should have a "run_" prefixed ID
-    And the run status should be "PENDING"
+    And the run status should be "pending"
     And the run task_id should match the task ID
 
     # Cleanup
@@ -264,6 +264,74 @@ Feature: Task Management
 
     # Cleanup
     When I delete the first created task
+
+  Scenario: Update task retry policy via PATCH
+    When I create a task with the following properties:
+      | name | e2e-task-patch-retry |
+    And the task has an executor:
+      | type   | http                                      |
+      | config | {"url": "https://httpbin.org/post"}       |
+    And the task has a retry policy:
+      | max_attempts     | 3    |
+      | initial_delay_ms | 1000 |
+      | multiplier       | 2.0  |
+      | max_delay_ms     | 30000 |
+    Then the response status should be 201
+
+    When I update the task with the following properties:
+      | retry_policy | {"max_attempts": 5, "initial_delay_ms": 2000, "multiplier": 3.0, "max_delay_ms": 60000} |
+    Then the response status should be 200
+    And the task retry_policy max_attempts should be 5
+    And the task retry_policy initial_delay_ms should be 2000
+    And the task retry_policy multiplier should be 3.0
+    And the task retry_policy max_delay_ms should be 60000
+
+    # Cleanup
+    When I delete the task
+    Then the response status should be 204
+
+  Scenario: Update task store_response and result_ttl_seconds via PATCH
+    When I create a task with the following properties:
+      | name           | e2e-task-patch-store |
+      | store_response | true                 |
+    And the task has an executor:
+      | type   | http                                      |
+      | config | {"url": "https://httpbin.org/post"}       |
+    Then the response status should be 201
+
+    When I update the task with the following properties:
+      | store_response     | false |
+      | result_ttl_seconds | 7200  |
+    Then the response status should be 200
+    And the task store_response should be false
+    And the task result_ttl_seconds should be 7200
+
+    # Cleanup
+    When I delete the task
+    Then the response status should be 204
+
+  Scenario: Update task concurrency and idempotency policies via PATCH
+    When I create a task with the following properties:
+      | name | e2e-task-patch-policies |
+    And the task has an executor:
+      | type   | http                                      |
+      | config | {"url": "https://httpbin.org/post"}       |
+    Then the response status should be 201
+
+    When I update the task with the following properties:
+      | default_delay_seconds        | 30     |
+      | concurrency_overflow_policy  | reject |
+      | idempotency_policy           | queue  |
+      | idempotency_cooldown_seconds | 120    |
+    Then the response status should be 200
+    And the task default_delay_seconds should be 30
+    And the task concurrency_overflow_policy should be "reject"
+    And the task idempotency_policy should be "queue"
+    And the task idempotency_cooldown_seconds should be 120
+
+    # Cleanup
+    When I delete the task
+    Then the response status should be 204
 
   Scenario: Clear nullable task fields via update
     When I create a task with the following properties:

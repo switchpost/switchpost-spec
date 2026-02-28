@@ -90,6 +90,24 @@ Feature: Webhook Management
     When I delete a webhook with ID "wh_nonexistent999999" on the run
     Then the response status should be 404
 
+  Scenario: Create a webhook with HTTP (non-HTTPS) URL fails
+    When I create a webhook on the run with the following properties:
+      | url | http://httpbin.org/post |
+    Then the response status should be 422
+    And the error response should have a "detail" string
+
+  Scenario: Create a webhook with loopback URL fails
+    When I create a webhook on the run with the following properties:
+      | url | https://127.0.0.1/callback |
+    Then the response status should be 422
+    And the error response should have a "detail" string
+
+  Scenario: Create a webhook with localhost URL fails
+    When I create a webhook on the run with the following properties:
+      | url | https://localhost/callback |
+    Then the response status should be 422
+    And the error response should have a "detail" string
+
   @cleanup
   Scenario: Cleanup parent task
     When I delete the parent task

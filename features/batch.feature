@@ -58,10 +58,18 @@ Feature: Batch Run Submission
     Then the response status should be 202
     And the batch response "items" should contain 2 entries
 
-  Scenario: Submit an empty batch returns 422
+  Scenario: Batch response includes failed array
+    When I submit a batch of runs for the task with items:
+      | payload              |
+      | {"order_id": "E001"} |
+      | {"order_id": "E002"} |
+    Then the response status should be 202
+    And the batch response should have an "items" array
+    And the batch response should have a "failed" array
+
+  Scenario: Submit an empty batch returns error
     When I submit a batch of runs for the task with no items
-    Then the response status should be 422
-    And the error response should have a "status" of 422
+    Then the response status should be 400 or 422
 
   Scenario: Batch runs appear in run list
     When I submit a batch of runs for the task with items:

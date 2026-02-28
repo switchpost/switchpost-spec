@@ -58,6 +58,25 @@ Feature: Admin Operations
     And the system settings should have a "max_concurrent_runs_per_tenant" integer
     And the system settings should have a "default_worker_concurrency" integer
     And the system settings should have a "run_archival_batch_size" integer
+    And the system settings should have a "run_archival_after_days" value or null
+
+  Scenario: Update system settings with run_archival_after_days
+    When I get the system settings
+    Then the response status should be 200
+    And I save the current system settings
+
+    When I update the system settings with the following properties:
+      | run_archival_after_days | 90 |
+    Then the response status should be 200
+    And the system settings run_archival_after_days should be 90
+
+    When I get the system settings
+    Then the response status should be 200
+    And the system settings run_archival_after_days should be 90
+
+    # Restore original settings
+    When I restore the original system settings
+    Then the response status should be 200
 
   Scenario: Update system settings and verify changes
     # Read current settings for restore

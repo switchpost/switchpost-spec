@@ -33,7 +33,7 @@ Feature: Run Management
       | message | hello |
     Then the response status should be 202
     And the run should have a "run_" prefixed ID
-    And the run status should be "PENDING"
+    And the run status should be "pending"
     And the run task_id should match the task ID
     And the run max_attempts should be a positive integer
     And the run executor type should be "http"
@@ -48,7 +48,7 @@ Feature: Run Management
     When I submit a run for the task
     Then the response status should be 202
     And the run should have a "run_" prefixed ID
-    And the run status should be "PENDING"
+    And the run status should be "pending"
 
   Scenario: Submit a run with delay
     When I submit a run for the task with:
@@ -56,7 +56,7 @@ Feature: Run Management
       | delay_seconds | 120               |
     Then the response status should be 202
     And the run should have a "run_" prefixed ID
-    And the run status should be "PENDING"
+    And the run status should be "pending"
     And the run scheduled_at should be in the future
 
     # Cleanup - cancel the delayed run
@@ -90,9 +90,9 @@ Feature: Run Management
     When I submit a run for the task
     Then the response status should be 202
 
-    When I list runs for the task with status "PENDING"
+    When I list runs for the task with status "pending"
     Then the response status should be 200
-    And every run in the list should have status "PENDING"
+    And every run in the list should have status "pending"
 
   Scenario: Cancel a pending run
     When I submit a run for the task
@@ -100,7 +100,7 @@ Feature: Run Management
 
     When I cancel the run
     Then the response status should be 200
-    And the run status should be "CANCELLED"
+    And the run status should be "cancelled"
     And the run cancelled_at should be present
     And the run cancelled_by should be present
 
@@ -136,7 +136,7 @@ Feature: Run Management
 
     When I submit a run for the retry task
     And I wait for the run to reach a terminal status
-    Then the run status should be "FAILED"
+    Then the run status should be "failed"
 
     When I retry the run
     Then the response status should be 202
@@ -169,7 +169,7 @@ Feature: Run Management
       | key     | value  |
       | message | result |
     And I wait for the run to reach a terminal status
-    Then the run status should be "COMPLETED"
+    Then the run status should be "completed"
 
     When I get the result for the run
     Then the response status should be 200
@@ -179,6 +179,9 @@ Feature: Run Management
     And the result status_code should be a valid HTTP status code
     And the result blob_url should be a URL string
     And the result stored_at should be a timestamp
+    And the result content_type should be a string
+    And the result content_length should be a positive integer
+    And the result expires_at should be a timestamp or null
 
     # Cleanup
     When I delete the result task
@@ -200,13 +203,18 @@ Feature: Run Management
       | key     | value |
       | message | blob  |
     And I wait for the run to reach a terminal status
-    Then the run status should be "COMPLETED"
+    Then the run status should be "completed"
 
     When I get the result blob for the run
     Then the response status should be 200
     And the response should have a Content-Type header
     And the response should have an ETag header
     And the response body should not be empty
+    And the response should have a Cache-Control header
+    And the response should support conditional requests via If-None-Match
+
+    When I get the result blob for the run with If-None-Match set to the ETag
+    Then the response status should be 304
 
     # Cleanup
     When I delete the blob task

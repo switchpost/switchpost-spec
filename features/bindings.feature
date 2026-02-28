@@ -28,12 +28,12 @@ Feature: Policy Binding Management
   Scenario: Create, list, and delete a tenant-scoped binding
     # Create
     When I create a binding for the principal with the following properties:
-      | role          | admin  |
-      | resource_type | tenant |
-      | resource_id   | *      |
+      | role          | roles/switchpost.admin |
+      | resource_type | tenant                 |
+      | resource_id   | *                      |
     Then the response status should be 201
     And the binding should have a "bnd_" prefixed ID
-    And the binding role should be "admin"
+    And the binding role should be "roles/switchpost.admin"
     And the binding resource_type should be "tenant"
     And the binding resource_id should be "*"
     And the binding principal_id should match the principal ID
@@ -63,11 +63,11 @@ Feature: Policy Binding Management
       | config | {"url": "https://httpbin.org/post"}       |
 
     When I create a binding for the principal with the following properties:
-      | role          | viewer    |
-      | resource_type | task      |
-      | resource_id   | <task_id> |
+      | role          | roles/switchpost.taskViewer |
+      | resource_type | task                        |
+      | resource_id   | <task_id>                   |
     Then the response status should be 201
-    And the binding role should be "viewer"
+    And the binding role should be "roles/switchpost.taskViewer"
     And the binding resource_type should be "task"
     And the binding resource_id should match the task ID
 
@@ -77,13 +77,13 @@ Feature: Policy Binding Management
 
   Scenario: Create multiple bindings for one principal
     When I create a binding for the principal with the following properties:
-      | role          | admin  |
-      | resource_type | tenant |
-      | resource_id   | *      |
+      | role          | roles/switchpost.admin |
+      | resource_type | tenant                 |
+      | resource_id   | *                      |
     And I create a binding for the principal with the following properties:
-      | role          | viewer |
-      | resource_type | tenant |
-      | resource_id   | *      |
+      | role          | roles/switchpost.taskViewer |
+      | resource_type | tenant                      |
+      | resource_id   | *                           |
 
     When I list bindings for the principal
     Then the response status should be 200
@@ -110,9 +110,9 @@ Feature: Policy Binding Management
 
   Scenario: Binding survives principal read (consistency check)
     When I create a binding for the principal with the following properties:
-      | role          | admin  |
-      | resource_type | tenant |
-      | resource_id   | *      |
+      | role          | roles/switchpost.admin |
+      | resource_type | tenant                 |
+      | resource_id   | *                      |
     Then the response status should be 201
 
     When I get the principal by its ID

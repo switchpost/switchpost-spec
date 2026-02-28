@@ -60,9 +60,9 @@ Feature: Run Archive
       | type   | http                                      |
       | config | {"url": "https://httpbin.org/post"}       |
 
-    When I list archived runs for the task with status "COMPLETED"
+    When I list archived runs for the task with status "completed"
     Then the response status should be 200
-    And every run in the archive list should have status "COMPLETED"
+    And every run in the archive list should have status "completed"
 
     # Cleanup
     When I delete the task
@@ -71,17 +71,25 @@ Feature: Run Archive
     When I get an archived run with ID "run_nonexistent999999"
     Then the response status should be 404
 
-  Scenario: Archived runs are read-only
-    # Archived runs cannot be cancelled or retried.
-    # Verify that operations on archived run IDs fail gracefully.
+  Scenario: Get archived run by ID with field assertions
+    # Note: This scenario assumes archived runs exist in the test environment.
+    # If no archived runs are available, the list will be empty and the
+    # scenario verifies the response structure without field-level assertions.
     Given a task exists with the following properties:
-      | name | e2e-archive-readonly |
+      | name | e2e-archive-get-by-id |
     And the task has an executor:
       | type   | http                                      |
       | config | {"url": "https://httpbin.org/post"}       |
 
-    When I list archived runs for the task
+    When I list archived runs for the task with limit 1
     Then the response status should be 200
+    And if the archive list has items then the first item should have:
+      | field      | assertion          |
+      | id         | "run_" prefixed ID |
+      | task_id    | match the task ID  |
+      | status     | a terminal status  |
+      | executor   | an executor object |
+      | created    | created info       |
 
     # Cleanup
     When I delete the task

@@ -132,7 +132,7 @@ Feature: Error Handling
 
     When I create a trigger on the task with the following properties:
       | name | e2e-error-cron |
-      | type | CRON           |
+      | type | cron           |
     Then the response status should be 422
 
     # Cleanup
@@ -151,7 +151,7 @@ Feature: Error Handling
       | name | e2e-error-binding-prn |
 
     When I create a binding for the principal with the following properties:
-      | role | admin |
+      | role | roles/switchpost.admin |
     Then the response status should be 422
     And the error response should have an "errors" array
 
@@ -184,7 +184,7 @@ Feature: Error Handling
 
     When I create a trigger on the task with the following properties:
       | name | e2e-error-heartbeat |
-      | type | HEARTBEAT           |
+      | type | heartbeat           |
     Then the response status should be 422
 
     # Cleanup

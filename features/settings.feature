@@ -25,6 +25,7 @@ Feature: Tenant Settings
   Scenario: Get tenant settings
     When I get the tenant settings
     Then the response status should be 200
+    And the settings should have a "version" integer
     And the settings should have a "default_max_attempts" integer
     And the settings should have a "default_initial_delay_ms" integer
     And the settings should have a "webhook_allowed_domains" value
