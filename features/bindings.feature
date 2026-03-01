@@ -32,7 +32,7 @@ Feature: Policy Binding Management
       | resource_type | tenant                 |
       | resource_id   | *                      |
     Then the response status should be 201
-    And the binding should have a "bnd_" prefixed ID
+    And the binding should have a "rb_" prefixed ID
     And the binding role should be "roles/switchpost.admin"
     And the binding resource_type should be "tenant"
     And the binding resource_id should be "*"
@@ -93,7 +93,7 @@ Feature: Policy Binding Management
     When I delete all bindings for the principal
 
   Scenario: Delete a non-existent binding returns 404
-    When I delete a binding with ID "bnd_nonexistent999999"
+    When I delete a binding with ID "rb_nonexistent99999999"
     Then the response status should be 404
 
   Scenario: List bindings for a principal with no bindings returns empty list

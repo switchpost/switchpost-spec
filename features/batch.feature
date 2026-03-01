@@ -25,6 +25,11 @@ Feature: Batch Run Submission
     And the task has an executor:
       | type   | http                                      |
       | config | {"url": "https://httpbin.org/post"}       |
+    And I create a trigger on the task with the following properties:
+      | name    | default-http |
+      | type    | http         |
+      | enabled | true         |
+    Then the response status should be 201
 
   @smoke
   Scenario: Submit a batch of runs

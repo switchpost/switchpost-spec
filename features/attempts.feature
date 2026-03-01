@@ -29,7 +29,12 @@ Feature: Attempt Management
       | max_attempts     | 1   |
       | initial_delay_ms | 100 |
       | multiplier       | 1.0 |
-      | max_delay_ms     | 100 |
+      | max_delay_ms     | 1000 |
+    And I create a trigger on the task with the following properties:
+      | name    | default-http |
+      | type    | http         |
+      | enabled | true         |
+    Then the response status should be 201
 
   @smoke
   Scenario: List attempts for a completed run
@@ -82,7 +87,12 @@ Feature: Attempt Management
       | max_attempts     | 3   |
       | initial_delay_ms | 100 |
       | multiplier       | 1.0 |
-      | max_delay_ms     | 100 |
+      | max_delay_ms     | 1000 |
+    And I create a trigger on the task with the following properties:
+      | name    | default-http |
+      | type    | http         |
+      | enabled | true         |
+    Then the response status should be 201
 
     When I submit a run for the pagination task
     And I wait for the run to reach a terminal status
@@ -110,7 +120,12 @@ Feature: Attempt Management
       | max_attempts     | 1   |
       | initial_delay_ms | 100 |
       | multiplier       | 1.0 |
-      | max_delay_ms     | 100 |
+      | max_delay_ms     | 1000 |
+    And I create a trigger on the task with the following properties:
+      | name    | default-http |
+      | type    | http         |
+      | enabled | true         |
+    Then the response status should be 201
 
     When I submit a run for the error details task
     And I wait for the run to reach a terminal status

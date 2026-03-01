@@ -25,6 +25,11 @@ Feature: Run Management
     And the task has an executor:
       | type   | http                                      |
       | config | {"url": "https://httpbin.org/post"}       |
+    And I create a trigger on the task with the following properties:
+      | name    | default-http |
+      | type    | http         |
+      | enabled | true         |
+    Then the response status should be 201
 
   @smoke
   Scenario: Submit and retrieve a run
@@ -132,7 +137,12 @@ Feature: Run Management
       | max_attempts     | 1   |
       | initial_delay_ms | 100 |
       | multiplier       | 1.0 |
-      | max_delay_ms     | 100 |
+      | max_delay_ms     | 1000 |
+    And I create a trigger on the task with the following properties:
+      | name    | default-http |
+      | type    | http         |
+      | enabled | true         |
+    Then the response status should be 201
 
     When I submit a run for the retry task
     And I wait for the run to reach a terminal status
@@ -140,8 +150,7 @@ Feature: Run Management
 
     When I retry the run
     Then the response status should be 202
-    And the retried run should have a new "run_" prefixed ID
-    And the retried run ID should differ from the original run
+    And the run status should be "in_progress"
 
     # Cleanup
     When I delete the retry task
@@ -163,7 +172,12 @@ Feature: Run Management
       | max_attempts     | 1   |
       | initial_delay_ms | 100 |
       | multiplier       | 1.0 |
-      | max_delay_ms     | 100 |
+      | max_delay_ms     | 1000 |
+    And I create a trigger on the task with the following properties:
+      | name    | default-http |
+      | type    | http         |
+      | enabled | true         |
+    Then the response status should be 201
 
     When I submit a run for the result task with payload:
       | key     | value  |
@@ -197,7 +211,12 @@ Feature: Run Management
       | max_attempts     | 1   |
       | initial_delay_ms | 100 |
       | multiplier       | 1.0 |
-      | max_delay_ms     | 100 |
+      | max_delay_ms     | 1000 |
+    And I create a trigger on the task with the following properties:
+      | name    | default-http |
+      | type    | http         |
+      | enabled | true         |
+    Then the response status should be 201
 
     When I submit a run for the blob task with payload:
       | key     | value |

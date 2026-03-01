@@ -29,7 +29,7 @@ Feature: Principal Management
       | name | e2e-principal-api-key |
     Then the response status should be 201
     And the response should include a "principal" object
-    And the principal should have a "prn_" prefixed ID
+    And the principal should have a "prin_" prefixed ID
     And the principal name should be "e2e-principal-api-key"
     And the principal type should be "api_key"
     And the principal should have audit timestamps
@@ -142,11 +142,11 @@ Feature: Principal Management
     And the principal list should have a "limit" value
 
   Scenario: Get non-existent principal returns 404
-    When I get a principal with ID "prn_nonexistent999999"
+    When I get a principal with ID "prin_nonexistent999999"
     Then the response status should be 404
 
   Scenario: Delete non-existent principal returns 404
-    When I delete a principal with ID "prn_nonexistent999999"
+    When I delete a principal with ID "prin_nonexistent999999"
     Then the response status should be 404
 
   Scenario: Created API key can authenticate
