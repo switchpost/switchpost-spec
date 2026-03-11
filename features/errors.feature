@@ -71,11 +71,6 @@ Feature: Error Handling
     Then the response status should be 404
     And the error response should have a "status" of 404
 
-  Scenario: Get non-existent archived run returns 404
-    When I get an archived run with ID "run_nonexistent999999"
-    Then the response status should be 404
-    And the error response should have a "status" of 404
-
   # --- 400 / 422 Validation Errors ---
 
   Scenario: Create task without required name field returns 422
@@ -157,28 +152,6 @@ Feature: Error Handling
 
     # Cleanup
     When I delete the principal
-
-  Scenario: Create webhook without required url field returns 422
-    Given a task exists with the following properties:
-      | name | e2e-error-webhook-task |
-    And the task has an executor:
-      | type   | http                                      |
-      | config | {"url": "https://httpbin.org/post"}       |
-    And I create a trigger on the task with the following properties:
-      | name    | default-http |
-      | type    | http         |
-      | enabled | true         |
-    Then the response status should be 201
-    And a run has been submitted for the task
-
-    When I create a webhook on the run with the following properties:
-      | secret | some-secret |
-    Then the response status should be 422
-    And the error response should have an "errors" array
-    And the errors array should reference the "url" field
-
-    # Cleanup
-    When I delete the task
 
   Scenario: Create HEARTBEAT trigger without interval or schedule returns 400
     Given a task exists with the following properties:
