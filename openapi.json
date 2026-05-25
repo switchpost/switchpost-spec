@@ -1674,6 +1674,28 @@
         ],
         "type": "object"
       },
+      "UnsealResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/UnsealResponse.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "admin_key": {
+            "description": "The generated admin API key. Store this securely — it cannot be retrieved again.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "admin_key"
+        ],
+        "type": "object"
+      },
       "UpdateTaskInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -2910,6 +2932,38 @@
         "summary": "Update tenant settings",
         "tags": [
           "Settings"
+        ]
+      }
+    },
+    "/system/unseal": {
+      "post": {
+        "description": "Generates and stores the initial admin API key. Fails with 409 if an admin key already exists. This endpoint is unauthenticated and must be explicitly enabled via SWITCHPOST_UNSEAL_ENABLED=true.",
+        "operationId": "unseal",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsealResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Bootstrap the first admin key (unseal)",
+        "tags": [
+          "System"
         ]
       }
     },
